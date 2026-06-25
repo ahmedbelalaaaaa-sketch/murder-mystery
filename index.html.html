@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>بروتوكول الغرفة صفر — أرشيف القضية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@300;400;600;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --board:#2b2420;
+    --board-line: rgba(255,255,255,0.06);
+    --paper:#f4ecd8;
+    --paper-shadow: rgba(0,0,0,0.45);
+    --ink:#2a241c;
+    --muted:#7a7260;
+    --accent:#9c6b3e;
+    --accent-deep:#6f4a28;
+    --tape:#d8c9a3;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(circle at 15% 10%, rgba(255,255,255,0.03), transparent 40%),
+      repeating-linear-gradient(135deg, rgba(255,255,255,0.015) 0 2px, transparent 2px 26px),
+      var(--board);
+    color:#e8ddc4;
+    font-family:'Cairo', sans-serif;
+    min-height:100vh;
+  }
+
+  .hero{
+    text-align:center;
+    padding: 70px 24px 50px;
+  }
+  .eyebrow{
+    display:inline-block;
+    font-family:'Tajawal';
+    letter-spacing:3px;
+    color:#d98e6c;
+    font-weight:700;
+    font-size:13px;
+    border:1px solid #d98e6c;
+    padding:6px 16px;
+    margin-bottom:22px;
+    border-radius:2px;
+  }
+  .hero h1{
+    font-family:'Amiri', serif;
+    font-size: clamp(34px, 6vw, 60px);
+    margin:0;
+    color:#f4ecd8;
+  }
+  .hero h1 span{ color: var(--accent); }
+  .hero p{
+    max-width:520px;
+    margin:16px auto 0;
+    color:#a89d83;
+    font-size:15.5px;
+  }
+
+  /* ===== BOARD GRID OF FILES ===== */
+  .board{
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 10px 24px 100px;
+    display:grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 26px;
+  }
+
+  .file-card{
+    position:relative;
+    background: var(--paper);
+    color: var(--ink);
+    border-radius:3px;
+    padding: 26px 20px 22px;
+    cursor:pointer;
+    box-shadow: 0 10px 24px var(--paper-shadow), 0 2px 0 rgba(0,0,0,0.2);
+    transform: rotate(var(--rot, 0deg));
+    transition: transform .25s ease, box-shadow .25s ease;
+  }
+  .file-card:nth-child(1){ --rot: -1.4deg; }
+  .file-card:nth-child(2){ --rot: 0.8deg; }
+  .file-card:nth-child(3){ --rot: -0.6deg; }
+  .file-card:nth-child(4){ --rot: 1.2deg; }
+  .file-card:nth-child(5){ --rot: -1deg; }
+  .file-card:hover{
+    transform: rotate(0deg) translateY(-6px);
+    box-shadow: 0 18px 34px var(--paper-shadow), 0 2px 0 rgba(0,0,0,0.2);
+  }
+  .file-card .tape{
+    position:absolute; top:-10px; right:30px;
+    width:60px; height:22px;
+    background: var(--tape);
+    opacity:0.85;
+    transform: rotate(-3deg);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.25);
+  }
+  .file-card .num{
+    font-family:'Tajawal'; font-weight:700; font-size:12px;
+    color: var(--accent-deep);
+    letter-spacing:1px;
+    margin-bottom:10px;
+  }
+  .file-card h2{
+    font-family:'Amiri', serif;
+    font-size:21px;
+    margin:0 0 10px;
+    color: var(--ink);
+    line-height:1.35;
+  }
+  .file-card .peek{
+    font-size:13.5px;
+    color:#6b6248;
+    margin:0;
+  }
+  .file-card .open-hint{
+    margin-top:14px;
+    font-family:'Tajawal';
+    font-size:12px;
+    color: var(--accent-deep);
+    font-weight:700;
+  }
+
+  /* ===== MODAL ===== */
+  .overlay{
+    position:fixed; inset:0;
+    background: rgba(10,8,6,0.7);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+    z-index:50;
+  }
+  .overlay.show{ display:flex; }
+  .modal{
+    background: var(--paper);
+    color: var(--ink);
+    max-width: 560px;
+    width:100%;
+    max-height: 85vh;
+    overflow-y:auto;
+    border-radius:4px;
+    padding: 34px 30px;
+    position:relative;
+    box-shadow: 0 30px 60px rgba(0,0,0,0.55);
+  }
+  .modal-close{
+    position:absolute; top:16px; left:16px;
+    width:32px; height:32px;
+    border:none; border-radius:50%;
+    background: var(--accent-deep);
+    color:#f4ecd8;
+    font-size:16px;
+    cursor:pointer;
+  }
+  .modal .num{
+    font-family:'Tajawal'; font-weight:700; font-size:12px;
+    color: var(--accent-deep); letter-spacing:1px; margin-bottom:8px;
+  }
+  .modal h2{
+    font-family:'Amiri', serif;
+    font-size:26px;
+    margin:0 0 18px;
+    border-bottom: 1px dashed rgba(0,0,0,0.2);
+    padding-bottom:14px;
+  }
+  .modal p.note{ font-size:15.5px; color:#3a3225; }
+
+  .log{
+    display:flex; gap:14px; align-items:baseline;
+    padding:10px 0;
+    border-bottom: 1px solid rgba(0,0,0,0.1);
+  }
+  .log:last-child{ border-bottom:none; }
+  .log time{
+    flex:0 0 60px;
+    font-family:'Tajawal'; font-weight:700;
+    color: var(--accent-deep); font-size:13.5px;
+  }
+  .log .desc{ flex:1; font-size:14.5px; color:#3a3225; }
+  .weight{
+    display:inline-block;
+    background: rgba(156,107,62,0.15);
+    border:1px solid rgba(156,107,62,0.4);
+    color: var(--accent-deep);
+    padding:1px 9px; border-radius:14px; font-size:12px; margin-right:6px;
+  }
+  .log.anomaly{ background: rgba(193,68,42,0.1); border-radius:4px; padding:10px 10px; }
+  .log.anomaly .weight{ background:#c1442a; color:#fff; font-weight:800; border-color:#c1442a;}
+
+  .suspect{ display:flex; gap:12px; margin-bottom:18px; }
+  .suspect:last-child{ margin-bottom:0; }
+  .suspect .badge{
+    flex:0 0 auto; width:40px;height:40px;border-radius:50%;
+    background: radial-gradient(circle, #c79a4b, var(--accent-deep));
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Amiri'; font-weight:700; color:#fff; font-size:14px;
+  }
+  .suspect h3{ margin:0 0 1px; font-family:'Amiri'; font-size:16.5px; color: var(--ink);}
+  .suspect .role{ color:#7a7260; font-size:12.5px; margin-bottom:6px; }
+  .suspect blockquote{
+    margin:0; padding:10px 12px;
+    border-right:3px solid var(--accent);
+    background:rgba(0,0,0,0.04);
+    font-style:italic; color:#3a3225; font-size:13.5px;
+  }
+
+  .think-card{
+    grid-column: 1 / -1;
+    text-align:center;
+    border:1px dashed #6f5c3e;
+    border-radius:6px;
+    padding:28px 24px;
+    color:#e8ddc4;
+  }
+  .think-card h2{
+    font-family:'Amiri', serif; font-size:22px; color: var(--accent);
+    margin:0 0 10px;
+  }
+  .think-card p{ color:#bdb190; font-size:15px; margin:0; max-width:480px; margin-inline:auto;}
+
+  footer{
+    text-align:center;
+    padding:0 20px 50px;
+    color:#5c5440;
+    font-family:'Tajawal';
+    font-size:12px;
+  }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="eyebrow">⚠ إنذار AURA-RED — إغلاق تام للوزارة</div>
+  <h1>بروتوكول<br><span>الغرفة صفر</span></h1>
+  <p>دائرة الغموض — الطابق التاسع. الساحر أليستر فانس اختفى من غرفة مغلقة من الداخل. دوس على كل ملف وافتحه.</p>
+</div>
+
+<div class="board">
+
+  <div class="file-card" data-target="m1">
+    <div class="tape"></div>
+    <div class="num">ملف 01</div>
+    <h2>مسرح الجريمة</h2>
+    <p class="peek">باب مغلق من الداخل، فنجان قهوة مقلوب، أثر تعويذة غريب...</p>
+    <div class="open-hint">دوس للفتح ↗</div>
+  </div>
+
+  <div class="file-card" data-target="m2">
+    <div class="tape"></div>
+    <div class="num">ملف 02</div>
+    <h2>بوابة البهو الرئيسي</h2>
+    <p class="peek">ثلاثة دخلوا الوزارة في توقيتات مختلفة، وأوزانهم مسجّلة بدقة.</p>
+    <div class="open-hint">دوس للفتح ↗</div>
+  </div>
+
+  <div class="file-card" data-target="m3">
+    <div class="tape"></div>
+    <div class="num">ملف 03</div>
+    <h2>حساسات المصعد</h2>
+    <p class="peek">أربع رحلات... وواحدة منهم فيها رقم غريب جدًا.</p>
+    <div class="open-hint">دوس للفتح ↗</div>
+  </div>
+
+  <div class="file-card" data-target="m4">
+    <div class="tape"></div>
+    <div class="num">ملف 04</div>
+    <h2>الاستجوابات</h2>
+    <p class="peek">ثلاث روايات مختلفة، وكل واحد بيقول إنه بريء.</p>
+    <div class="open-hint">دوس للفتح ↗</div>
+  </div>
+
+  <div class="file-card" data-target="m5">
+    <div class="tape"></div>
+    <div class="num">ملف 05</div>
+    <h2>التحليل الجنائي</h2>
+    <p class="peek">أثر سحري ضعيف، وجرعة غريبة في القهوة.</p>
+    <div class="open-hint">دوس للفتح ↗</div>
+  </div>
+
+  <div class="think-card">
+    <h2>مهمتك الآن</h2>
+    <p>في تناقض واحد بس بين الملفات بيكشف الخدعة كلها. مين فعلاً ركب المصعد في تمام 00:05؟ والوزن 135 كجم طالع منين بالظبط؟ اكتب اسم الجاني وإزاي وصلت له.</p>
+  </div>
+
+</div>
+
+<footer>ملف رقم 0-1939 · دائرة الغموض · لا يُنشر خارج الوزارة</footer>
+
+<!-- ===== MODALS ===== -->
+<div class="overlay" id="overlay">
+
+  <div class="modal" id="m1" style="display:none;">
+    <button class="modal-close" data-close>✕</button>
+    <div class="num">ملف 01</div>
+    <h2>مسرح الجريمة</h2>
+    <p class="note">الساعة 02:15 صباحًا. الباب مغلق بتعويذة <b>Colloportus</b> مدعّمة برونية دم قديمة. بعد كسره: الغرفة خالية، فنجان قهوة مقلوب على الأرض، أثر ضعيف من تعويذة <b>Geminio</b> (مضاعفة الأشياء)، وبقايا جرعة <b>"الموت الحي"</b> داخل القهوة. شبكة الفلو كانت مغلقة بالكامل من 23:50 للصيانة، وموقد الغرفة معطّل ومغطى برماد بارد.</p>
+  </div>
+
+  <div class="modal" id="m2" style="display:none;">
+    <button class="modal-close" data-close>✕</button>
+    <div class="num">ملف 02</div>
+    <h2>بوابة البهو الرئيسي</h2>
+    <div class="log"><time>23:00</time><div class="desc"><span class="weight">75 كجم</span>أليستر فانس — عصا أبنوس / ريشة فينيكس</div></div>
+    <div class="log"><time>23:30</time><div class="desc"><span class="weight">80 كجم</span>كورنيليوس هارت — عصا رماد / شعر وحيد القرن</div></div>
+    <div class="log"><time>00:00</time><div class="desc"><span class="weight">55 كجم</span>إلينا روزير — عصا جوز / وتر قلب تنين</div></div>
+  </div>
+
+  <div class="modal" id="m3" style="display:none;">
+    <button class="modal-close" data-close>✕</button>
+    <div class="num">ملف 03</div>
+    <h2>حساسات المصعد السحري</h2>
+    <div class="log"><time>23:35</time><div class="desc">نزول للطابق 9 — راكب واحد <span class="weight">75 كجم</span> — عصا فانس</div></div>
+    <div class="log"><time>23:45</time><div class="desc">نزول للطابق 9 — راكب واحد <span class="weight">80 كجم</span> — عصا هارت</div></div>
+    <div class="log anomaly"><time>00:05</time><div class="desc">صعود للطابق 1 — "راكب واحد" لكن الوزن <span class="weight">135 كجم!</span> — عصا فانس</div></div>
+    <div class="log"><time>01:00</time><div class="desc">صعود للبهو — راكب واحد <span class="weight">55 كجم</span> — عصا روزير</div></div>
+  </div>
+
+  <div class="modal" id="m4" style="display:none;">
+    <button class="modal-close" data-close>✕</button>
+    <div class="num">ملف 04</div>
+    <h2>الاستجوابات</h2>
+    <div class="suspect">
+      <div class="badge">ك.ه</div>
+      <div>
+        <h3>كورنيليوس هارت</h3>
+        <div class="role">المساعد المباشر للضحية</div>
+        <blockquote>"نزلت بالمصعد في 23:45، ناقشنا الأوراق 10 دقائق، وغادرت سيرًا عبر السلالم. لم أستخدم المصعد في العودة."</blockquote>
+      </div>
+    </div>
+    <div class="suspect">
+      <div class="badge">إ.ر</div>
+      <div>
+        <h3>إلينا روزير</h3>
+        <div class="role">المتحدثة الرسمية للوزارة</div>
+        <blockquote>"كنت في الأرشيف العام، لم أقترب من الغرفة صفر. غادرت في الساعة 01:00، وحسابات وزني سليمة."</blockquote>
+      </div>
+    </div>
+    <div class="suspect">
+      <div class="badge">ب.ر</div>
+      <div>
+        <h3>بروكستون</h3>
+        <div class="role">رئيس الصيانة السحرية</div>
+        <blockquote>"شبكة الفلو أُغلقت في موعدها 23:50. القراءة الغريبة للمصعد؟ غالبًا عطل، أو حقائب كتب ثقيلة."</blockquote>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="m5" style="display:none;">
+    <button class="modal-close" data-close>✕</button>
+    <div class="num">ملف 05</div>
+    <h2>التحليل الجنائي</h2>
+    <p class="note">أثر سحري ضعيف لتعويذة <b>Geminio</b> رُصد في الغرفة. جرعة <b>"الموت الحي"</b> وُجدت في بقايا القهوة. موقد الغرفة كان معطلًا ومغطى برماد بارد منذ فترة.</p>
+  </div>
+
+</div>
+
+<script>
+  const overlay = document.getElementById('overlay');
+  document.querySelectorAll('.file-card').forEach(card => {
+    card.addEventListener('click', () => {
+      const id = card.getAttribute('data-target');
+      document.querySelectorAll('.modal').forEach(m => m.style.display = 'none');
+      document.getElementById(id).style.display = 'block';
+      overlay.classList.add('show');
+    });
+  });
+  overlay.addEventListener('click', (e) => {
+    if(e.target === overlay) overlay.classList.remove('show');
+  });
+  document.querySelectorAll('[data-close]').forEach(btn => {
+    btn.addEventListener('click', () => overlay.classList.remove('show'));
+  });
+  document.addEventListener('keydown', (e) => {
+    if(e.key === 'Escape') overlay.classList.remove('show');
+  });
+</script>
+
+</body>
+</html>
